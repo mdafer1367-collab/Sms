@@ -9,6 +9,7 @@ import {
   Trash2,
   Wifi,
   AlertCircle,
+  Package,
 } from 'lucide-react';
 import {
   GatewaySettings,
@@ -18,6 +19,7 @@ import {
 } from '../types';
 import { dispatchGatewayRequest } from '../utils/gateway';
 import { normalizePhoneNumber, toPersianDigits } from '../utils/phone';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsViewProps {
   settings: GatewaySettings;
@@ -754,6 +756,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             ))}
           </div>
         )}
+      </div>
+
+      {/* Android Install & APK Guide */}
+      <div className="bg-[#1c1a17] border border-[#2d2924] rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center shrink-0">
+              <Package className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-stone-100">
+                نصب روی گوشی اندروید و ساخت فایل APK
+              </h2>
+              <p className="mt-1 text-xs text-stone-400 leading-relaxed">
+                این نسخه به‌صورت وب‌اپلیکیشن پیشرفته (PWA) آماده نصب مستقیم از مرورگر کروم روی صفحه اصلی گوشی است. برای دریافت فایل نصبی <span className="font-mono text-stone-200" dir="ltr">.apk</span> نیز پس از انتشار آنلاین برنامه می‌توانید لینک آن را در <span className="font-mono text-orange-400" dir="ltr">pwabuilder.com</span> تبدیل به APK کنید.
+              </p>
+            </div>
+          </div>
+          <div className="sm:w-52 shrink-0">
+            <PWAInstallButton />
+          </div>
+        </div>
       </div>
 
       {/* Graphical Exit Card */}

@@ -13,6 +13,7 @@ import { ContactsView } from './components/ContactsView';
 import { ReportsView } from './components/ReportsView';
 import { SettingsView } from './components/SettingsView';
 import { SupportView } from './components/SupportView';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import {
   AppTab,
   Campaign,
@@ -281,6 +282,8 @@ export default function App() {
             </div>
           </div>
 
+          <PWAInstallButton />
+
           <button
             type="button"
             onClick={() => setShowExitConfirm(true)}
@@ -330,29 +333,32 @@ export default function App() {
           <span className="text-stone-100">خط‌</span>
           <span className="text-orange-500">رسان</span>
         </span>
-        <button
-          type="button"
-          onClick={() => setShowExitConfirm(true)}
-          className="group min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 active:scale-[0.98] text-stone-950 shadow-sm shadow-orange-950/30 transition-all duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-        >
-          <span className="w-6 h-6 rounded-lg bg-stone-950/15 border border-stone-950/15 flex items-center justify-center shrink-0">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-3.5 h-3.5"
-              aria-hidden="true"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </span>
-          <span className="text-xs font-bold">خروج از برنامه</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton compact />
+          <button
+            type="button"
+            onClick={() => setShowExitConfirm(true)}
+            className="group min-h-[40px] px-3 py-1.5 rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 active:scale-[0.98] text-stone-950 shadow-sm shadow-orange-950/30 transition-all duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+          >
+            <span className="w-6 h-6 rounded-lg bg-stone-950/15 border border-stone-950/15 flex items-center justify-center shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </span>
+            <span className="text-xs font-bold">خروج از برنامه</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Workspace */}
@@ -511,6 +517,7 @@ export default function App() {
           );
         })}
       </nav>
+      <OfflineIndicator />
     </div>
   );
 }
