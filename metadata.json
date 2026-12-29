@@ -2,5 +2,7 @@
   "name": "خط‌رسان",
   "description": "اپلیکیشن موبایل‌محور ارسال پیامک انبوه از خط شخصی گوشی با قابلیت وارد کردن شماره از فایل‌های اکسل، CSV، TXT و VCF",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
