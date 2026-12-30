@@ -103,14 +103,18 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </li>
               </ol>
             ) : (
-              <ol className="space-y-2 text-xs text-stone-300 leading-relaxed list-decimal list-inside">
-                <li>
-                  منوی سه نقطه بالای مرورگر کروم را لمس کنید.
-                </li>
-                <li>
-                  گزینه <strong className="text-stone-100">نصب برنامه (Install app)</strong> یا <strong className="text-stone-100">افزودن به صفحه اصلی</strong> را بزنید تا آیکون خط‌رسان کنار سایر برنامه‌های گوشی نصب شود.
-                </li>
-              </ol>
+              <div className="space-y-2.5 text-xs text-stone-300 leading-relaxed">
+                <ol className="space-y-2 list-decimal list-inside">
+                  <li>
+                    منوی سه نقطه بالای مرورگر کروم را لمس کنید و گزینه{' '}
+                    <strong className="text-stone-100">نصب برنامه / افزودن به صفحه اصلی</strong> را بزنید.
+                  </li>
+                  <li>
+                    اگر در آدرس پیش‌نمایش پیام «نمی‌توان نصب کرد» دیدید، گزینه{' '}
+                    <strong className="text-stone-100">ایجاد میانبر</strong> را بزنید یا برنامه را از نسخه منتشرشده (Publish) باز کنید.
+                  </li>
+                </ol>
+              </div>
             )}
 
             <button

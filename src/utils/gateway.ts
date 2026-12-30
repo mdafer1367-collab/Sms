@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { GatewaySettings } from '../types';
 
 function isLocalPhoneAddress(urlStr: string): boolean {
@@ -21,6 +22,116 @@ export interface GatewayDispatchResult {
   isProxyAuthError?: boolean;
 }
 
+async function dispatchDirectHttp(
+  urlStr: string,
+  settings: GatewaySettings,
+  payload: { phone?: string; message?: string; name?: string; isTest?: boolean }
+): Promise<GatewayDispatchResult> {
+  try {
+    const headers: Record<string, string> = {};
+    if (settings.gatewayAuthHeader.trim()) {
+      headers['Authorization'] = settings.gatewayAuthHeader.trim();
+    } else if (
+      settings.gatewayUsername.trim() &&
+      settings.gatewayPassword.trim()
+    ) {
+      const token = btoa(
+        `${settings.gatewayUsername.trim()}:${settings.gatewayPassword.trim()}`
+      );
+      headers['Authorization'] = `Basic ${token}`;
+    }
+
+    let targetUrl = urlStr;
+    if (
+      settings.gatewayPreset === 'smsgate' &&
+      targetUrl.endsWith('/3rdparty/v1/message')
+    ) {
+      targetUrl = `${targetUrl}s`;
+    }
+
+    let res: Response;
+    if (settings.gatewayPreset === 'smsgate' && payload.isTest) {
+      targetUrl = targetUrl.replace(/\/messages?$/, '/messages');
+      res = await fetch(targetUrl, { method: 'GET', headers });
+    } else if (settings.gatewayMethod === 'GET') {
+      const finalUrl = new URL(targetUrl);
+      if (!payload.isTest) {
+        if (payload.phone) finalUrl.searchParams.set('phone', payload.phone);
+        if (payload.message)
+          finalUrl.searchParams.set('message', payload.message);
+        if (payload.name) finalUrl.searchParams.set('name', payload.name);
+      }
+      res = await fetch(finalUrl.toString(), {
+        method:
+          payload.isTest && isLocalPhoneAddress(urlStr) ? 'OPTIONS' : 'GET',
+        headers,
+      });
+    } else {
+      headers['Content-Type'] = 'application/json';
+      let fetchBody: string;
+      if (settings.gatewayPreset === 'smsgate') {
+        let formattedPhone = String(payload.phone || '').trim();
+        if (/^09\d{9}$/.test(formattedPhone)) {
+          formattedPhone = `+98${formattedPhone.slice(1)}`;
+        } else if (/^9\d{9}$/.test(formattedPhone)) {
+          formattedPhone = `+98${formattedPhone}`;
+        }
+        const bodyObj: Record<string, unknown> = {
+          textMessage: { text: payload.message || '' },
+          phoneNumbers: formattedPhone ? [formattedPhone] : [],
+        };
+        if (settings.simNumber && settings.simNumber >= 1) {
+          bodyObj.simNumber = settings.simNumber;
+        }
+        fetchBody = JSON.stringify(bodyObj);
+      } else {
+        fetchBody = JSON.stringify(
+          payload.isTest
+            ? { test: true }
+            : {
+                to: payload.phone,
+                phone: payload.phone,
+                message: payload.message,
+                text: payload.message,
+                name: payload.name || '',
+              }
+        );
+      }
+      res = await fetch(targetUrl, {
+        method:
+          payload.isTest && isLocalPhoneAddress(urlStr) ? 'OPTIONS' : 'POST',
+        headers,
+        body:
+          payload.isTest && isLocalPhoneAddress(urlStr) ? undefined : fetchBody,
+      });
+    }
+
+    if (!res.ok && res.status !== 204) {
+      if (res.status === 401 || res.status === 403) {
+        return {
+          ok: false,
+          error: 'نام کاربری یا رمز عبور (یا توکن احراز هویت) نادرست است.',
+        };
+      }
+      if (res.status === 404) {
+        return {
+          ok: false,
+          error: 'آدرس Webhook یا مسیر سرور پیدا نشد (خطای ۴۰۴).',
+        };
+      }
+      return { ok: false, error: `کد خطای ${res.status}` };
+    }
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: isLocalPhoneAddress(urlStr)
+        ? 'ارتباط با سرور محلی گوشی برقرار نشد (احتمال خاموش بودن سرویس).'
+        : 'ارتباط با پل سیم‌کارت برقرار نشد. اتصال اینترنت یا آدرس پل را بررسی کنید.',
+    };
+  }
+}
+
 export async function dispatchGatewayRequest(
   settings: GatewaySettings,
   payload: { phone?: string; message?: string; name?: string; isTest?: boolean }
@@ -36,78 +147,12 @@ export async function dispatchGatewayRequest(
     urlStr = `https://${urlStr}`;
   }
 
-  // Local phone servers (Termux / LAN) must be called directly from the phone browser
-  if (isLocalPhoneAddress(urlStr)) {
-    try {
-      const headers: Record<string, string> = {};
-      if (settings.gatewayAuthHeader.trim()) {
-        headers['Authorization'] = settings.gatewayAuthHeader.trim();
-      }
-
-      if (settings.gatewayMethod === 'GET') {
-        const finalUrl = new URL(urlStr);
-        if (!payload.isTest) {
-          if (payload.phone) finalUrl.searchParams.set('phone', payload.phone);
-          if (payload.message)
-            finalUrl.searchParams.set('message', payload.message);
-          if (payload.name) finalUrl.searchParams.set('name', payload.name);
-        }
-        const res = await fetch(finalUrl.toString(), {
-          method: payload.isTest ? 'OPTIONS' : 'GET',
-          headers,
-        });
-        if (!res.ok && res.status !== 204) {
-          return { ok: false, error: `کد خطای ${res.status}` };
-        }
-        return { ok: true };
-      } else {
-        headers['Content-Type'] = 'application/json';
-        let fetchBody: string;
-        if (settings.gatewayPreset === 'smsgate') {
-          let formattedPhone = String(payload.phone || '').trim();
-          if (/^09\d{9}$/.test(formattedPhone)) {
-            formattedPhone = `+98${formattedPhone.slice(1)}`;
-          }
-          const bodyObj: Record<string, unknown> = {
-            textMessage: { text: payload.message || '' },
-            phoneNumbers: formattedPhone ? [formattedPhone] : [],
-          };
-          if (settings.simNumber && settings.simNumber >= 1) {
-            bodyObj.simNumber = settings.simNumber;
-          }
-          fetchBody = JSON.stringify(bodyObj);
-        } else {
-          fetchBody = JSON.stringify(
-            payload.isTest
-              ? { test: true }
-              : {
-                  to: payload.phone,
-                  phone: payload.phone,
-                  message: payload.message,
-                  text: payload.message,
-                  name: payload.name || '',
-                }
-          );
-        }
-        const res = await fetch(urlStr, {
-          method: payload.isTest ? 'OPTIONS' : 'POST',
-          headers,
-          body: payload.isTest ? undefined : fetchBody,
-        });
-        if (!res.ok && res.status !== 204) {
-          return { ok: false, error: `کد خطای ${res.status}` };
-        }
-        return { ok: true };
-      }
-    } catch {
-      return {
-        ok: false,
-        error: 'ارتباط با سرور محلی گوشی برقرار نشد (احتمال مسدود شدن HTTP از صفحه HTTPS یا خاموش بودن سرویس).',
-      };
-    }
+  // Native Android APK (CapacitorHttp) and local phone servers call the endpoint directly
+  if (Capacitor.isNativePlatform() || isLocalPhoneAddress(urlStr)) {
+    return dispatchDirectHttp(urlStr, settings, payload);
   }
 
-  // Public HTTPS webhooks (e.g., MacroDroid / SMS Gateway) go through our server relay to avoid CORS blocks
+  // Public HTTPS webhooks in browser go through our server relay to avoid CORS blocks
   try {
     const res = await fetch('/api/gateway-send', {
       method: 'POST',

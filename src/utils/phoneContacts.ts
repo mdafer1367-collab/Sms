@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Contacts } from '@capacitor-community/contacts';
 import { Contact, PhoneFormatPreference } from '../types';
 import { normalizePhoneNumber } from './phone';
 
@@ -39,6 +41,87 @@ export async function pickDeviceContacts(
   phoneFormat: PhoneFormatPreference,
   existingPhones: Set<string>
 ): Promise<DeviceContactPickResult> {
+  // Native Android / iOS APK flow via Capacitor Contacts plugin
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const perm = await Contacts.requestPermissions();
+      if (perm.contacts !== 'granted' && perm.contacts !== 'limited') {
+        return {
+          ok: false,
+          contactsToAdd: [],
+          duplicateCount: 0,
+          invalidCount: 0,
+          error:
+            'دسترسی به مخاطبین در تنظیمات گوشی تایید نشد. لطفاً مجوز Contacts را برای خط‌رسان فعال کنید.',
+        };
+      }
+
+      const result = await Contacts.getContacts({
+        projection: {
+          name: true,
+          phones: true,
+        },
+      });
+
+      const seen = new Set<string>(existingPhones);
+      const contactsToAdd: Contact[] = [];
+      let duplicateCount = 0;
+      let invalidCount = 0;
+      const now = new Date().toISOString();
+
+      (result.contacts || []).forEach((person, pIdx) => {
+        const displayName = (
+          person.name?.display ||
+          [person.name?.given, person.name?.family].filter(Boolean).join(' ') ||
+          ''
+        ).trim();
+
+        (person.phones || []).forEach((phoneEntry, tIdx) => {
+          const cleanedRaw = (phoneEntry.number || '').trim();
+          if (!cleanedRaw) return;
+
+          const norm = normalizePhoneNumber(cleanedRaw, phoneFormat);
+          if (!norm.isValid) {
+            invalidCount++;
+          }
+
+          const dedupeKey = norm.isValid ? norm.normalized : cleanedRaw;
+          if (seen.has(dedupeKey)) {
+            duplicateCount++;
+            return;
+          }
+          seen.add(dedupeKey);
+
+          contactsToAdd.push({
+            id: `cnt_${Date.now()}_${pIdx}_${tIdx}_${Math.random().toString(36).slice(2, 7)}`,
+            name: displayName,
+            phone: norm.normalized || cleanedRaw,
+            rawPhone: cleanedRaw,
+            group: 'مخاطبین گوشی',
+            carrier: norm.carrier,
+            isValid: norm.isValid,
+            addedAt: now,
+          });
+        });
+      });
+
+      return {
+        ok: true,
+        contactsToAdd,
+        duplicateCount,
+        invalidCount,
+      };
+    } catch {
+      return {
+        ok: false,
+        contactsToAdd: [],
+        duplicateCount: 0,
+        invalidCount: 0,
+        error: 'خطا در خواندن دفترچه تلفن گوشی. دسترسی مخاطبین را بررسی کنید.',
+      };
+    }
+  }
+
   const nav =
     typeof navigator !== 'undefined'
       ? (navigator as NavigatorWithContacts)

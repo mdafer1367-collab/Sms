@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">خط‌رسان</string>
+    <string name="title_activity_main">خط‌رسان</string>
+    <string name="package_name">com.khatresan.sms</string>
+    <string name="custom_url_scheme">com.khatresan.sms</string>
+</resources>

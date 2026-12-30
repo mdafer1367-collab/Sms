@@ -767,10 +767,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-bold text-stone-100">
-                نصب روی گوشی اندروید و ساخت فایل APK
+                اپلیکیشن اندروید (Capacitor) و ساخت فایل APK
               </h2>
               <p className="mt-1 text-xs text-stone-400 leading-relaxed">
-                این نسخه به‌صورت وب‌اپلیکیشن پیشرفته (PWA) آماده نصب مستقیم از مرورگر کروم روی صفحه اصلی گوشی است. برای دریافت فایل نصبی <span className="font-mono text-stone-200" dir="ltr">.apk</span> نیز پس از انتشار آنلاین برنامه می‌توانید لینک آن را در <span className="font-mono text-orange-400" dir="ltr">pwabuilder.com</span> تبدیل به APK کنید.
+                ساختار بومی اندروید (<span className="font-mono text-stone-200" dir="ltr">com.khatresan.sms</span>) با دسترسی مستقیم به مخاطبین و ارسال خودکار آماده شده است. با انتقال پروژه به GitHub، فایل نصبی <span className="font-mono text-orange-400" dir="ltr">khatresan.apk</span> به صورت خودکار در بخش Actions / Releases ساخته و قابل دانلود می‌شود؛ یا همین حالا از مرورگر کروم روی گوشی نصب کنید.
               </p>
             </div>
           </div>
