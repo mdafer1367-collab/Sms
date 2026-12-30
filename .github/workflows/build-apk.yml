@@ -27,8 +27,17 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses & Install SDK 36
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            chmod +x "$SDKMANAGER" || true
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          fi
 
       - name: Install dependencies & sync Android project
         run: |
@@ -54,11 +63,14 @@ jobs:
           path: release-apk/khatresan.apk
 
       - name: Publish APK Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest-apk
-          name: خط‌رسان — نسخه اندروید (APK)
-          files: release-apk/khatresan.apk
-          make_latest: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk release-apk/khatresan.apk --clobber
+          else
+            gh release create latest-apk release-apk/khatresan.apk \
+              --title "خط‌رسان — نسخه اندروید (APK)" \
+              --notes "فایل نصبی اندروید برنامه خط‌رسان" \
+              --latest
+          fi
