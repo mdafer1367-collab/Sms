@@ -2,7 +2,8 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, master]
+    branches:
+      - '**'
   workflow_dispatch:
 
 jobs:
@@ -31,7 +32,7 @@ jobs:
 
       - name: Install dependencies & sync Android project
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
           npx cap sync android
 
@@ -39,7 +40,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Prepare APK file
         run: |
@@ -58,5 +59,6 @@ jobs:
           tag_name: latest-apk
           name: خط‌رسان — نسخه اندروید (APK)
           files: release-apk/khatresan.apk
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
